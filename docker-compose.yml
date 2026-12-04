@@ -1,116 +1,336 @@
+
 services:
+
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
+      target: base 
+
     container_name: shopify-backend
     restart: unless-stopped
+
     ports:
       - "5000:5000"
+
     environment:
       NODE_ENV: development
       PORT: 5000
-      MONGO_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongodb:27017/shopify?authSource=admin
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: ${MYSQL_DATABASE}
+      DB_USERNAME: ${MYSQL_USER}
+      DB_PASSWORD: ${MYSQL_PASSWORD}
       REDIS_URL: redis://redis:6379
+
     volumes:
       - ./backend:/app
       - backend_node_modules:/app/node_modules
+
     depends_on:
-      mongodb:
+      mysql:
         condition: service_healthy
       redis:
         condition: service_healthy
+
     networks:
       - shopify-network
+
 
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+
     container_name: shopify-frontend
+    restart: unless-stopped
+
     ports:
       - "5173:5173"
+
     environment:
       VITE_API_URL: http://localhost:5000/api
+
     volumes:
       - ./frontend:/app
       - frontend_node_modules:/app/node_modules
+
     depends_on:
       - backend
+
     networks:
       - shopify-network
 
-  mongodb:
-    image: mongo:8.0
-    container_name: shopify-mongodb
+
+  mysql:
+    image: mysql:8.4
+    container_name: shopify-mysql
     restart: unless-stopped
+
     ports:
-      - "27017:27017"
+      - "3306:3306"
+
     environment:
-      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      #set root password for root account
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      #Create new user
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+
     volumes:
-      - mongo_data:/data/db
+      - mysql_data:/var/lib/mysql
+
     healthcheck:
       test:
-        - CMD
-        - mongosh
-        - --quiet
-        - --username
-        - ${MONGO_ROOT_USERNAME}
-        - --password
-        - ${MONGO_ROOT_PASSWORD}
-        - --authenticationDatabase
-        - admin
-        - --eval
-        - "db.adminCommand('ping').ok"
+        [
+          "CMD-SHELL",
+          "mysqladmin ping -h 127.0.0.1 -uroot -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"
+        ]
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 10s
+      start_period: 20s
+
     networks:
       - shopify-network
 
-  mongo-express:
-    image: mongo-express:1.0.2
-    container_name: shopify-mongo-express
+
+  phpmyadmin:
+    image: phpmyadmin:5.2-apache
+    container_name: shopify-phpmyadmin
     restart: unless-stopped
+
     ports:
-      - "8081:8081"
+      - "8081:80"
+
     environment:
-      ME_CONFIG_MONGODB_URL: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongodb:27017/?authSource=admin
-      ME_CONFIG_BASICAUTH_ENABLED: "true"
-      ME_CONFIG_BASICAUTH_USERNAME: ${MONGO_EXPRESS_USERNAME}
-      ME_CONFIG_BASICAUTH_PASSWORD: ${MONGO_EXPRESS_PASSWORD}
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      UPLOAD_LIMIT: 64M
+
     depends_on:
-      mongodb:
+      mysql:
         condition: service_healthy
+
     networks:
       - shopify-network
+
 
   redis:
     image: redis:7-alpine
     container_name: shopify-redis
     restart: unless-stopped
+
     command: ["redis-server", "--appendonly", "yes"]
+
     ports:
       - "6379:6379"
+
     volumes:
       - redis_data:/data
+
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
+
     networks:
       - shopify-network
 
+
 volumes:
-  mongo_data:
+  mysql_data:
   redis_data:
   backend_node_modules:
   frontend_node_modules:
 
+
 networks:
   shopify-network:
     driver: bridge
+
+# services:
+#   backend:
+#     build:
+#       context: ./backend
+#       dockerfile: Dockerfile
+#     container_name: shopify-backend
+#     restart: unless-stopped
+#     ports:
+#       - "5000:5000"
+#     environment:
+#       NODE_ENV: development
+#       PORT: 5000
+#       # MONGO_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongodb:27017/shopify?authSource=admin
+#       # REDIS_URL: redis://redis:6379
+#       DB_HOST: mysql
+#       DB_PORT: 3306
+#       DB_DATABASE: ${MYSQL_DATABASE}
+#       DB_USERNAME: ${MYSQL_USER}
+#       DB_PASSWORD: ${MYSQL_PASSWORD}
+#       REDIS_URL: redis://redis:6379
+#     volumes:
+#       - ./backend:/app
+#       - backend_node_modules:/app/node_modules
+#     depends_on:
+#       # mongodb:
+#       #   condition: service_healthy
+#       mysql:
+#         condition: service_healthy
+#       redis:
+#         condition: service_healthy
+#     networks:
+#       - shopify-network
+
+#   frontend:
+#     build:
+#       context: ./frontend
+#       dockerfile: Dockerfile
+#     container_name: shopify-frontend
+#     ports:
+#       - "5173:5173"
+#     environment:
+#       VITE_API_URL: http://localhost:5000/api
+#     volumes:
+#       - ./frontend:/app
+#       - frontend_node_modules:/app/node_modules
+#     depends_on:
+#       - backend
+#     networks:
+#       - shopify-network
+#   mysql:
+#     image: mysql:8.4
+#     container_name: shopify-mysql
+#     restart: unless-stopped
+
+#     ports:
+#       - "3306:3306"
+
+#     environment:
+#       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+#       MYSQL_DATABASE: ${MYSQL_DATABASE}
+#       MYSQL_USER: ${MYSQL_USER}
+#       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+
+#     volumes:
+#       - mysql_data:/var/lib/mysql
+
+#     healthcheck:
+#       test:
+#         [
+#           "CMD-SHELL",
+#           "mysqladmin ping -h 127.0.0.1 -uroot -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"
+#         ]
+#       interval: 10s
+#       timeout: 5s
+#       retries: 5
+#       start_period: 20s
+
+#     networks:
+#       - shopify-network
+
+
+#   phpmyadmin:
+#     image: phpmyadmin:5.2-apache
+#     container_name: shopify-phpmyadmin
+#     restart: unless-stopped
+
+#     ports:
+#       - "8081:80"
+
+#     environment:
+#       PMA_HOST: mysql
+#       PMA_PORT: 3306
+#       UPLOAD_LIMIT: 64M
+
+#     depends_on:
+#       mysql:
+#         condition: service_healthy
+
+#     networks:
+#       - shopify-network
+
+  
+
+#   redis:
+#     image: redis:7-alpine
+#     container_name: shopify-redis
+#     restart: unless-stopped
+#     command: ["redis-server", "--appendonly", "yes"]
+#     ports:
+#       - "6379:6379"
+#     volumes:
+#       - redis_data:/data
+#     healthcheck:
+#       test: ["CMD", "redis-cli", "ping"]
+#       interval: 10s
+#       timeout: 5s
+#       retries: 5
+#     networks:
+#       - shopify-network
+
+# volumes:
+#   # mongo_data:
+#   mysql_data:
+#   redis_data:
+#   backend_node_modules:
+#   frontend_node_modules:
+
+# networks:
+#   shopify-network:
+#     driver: bridge
+
+
+
+
+
+
+# mongodb:
+  #   image: mongo:8.0
+  #   container_name: shopify-mongodb
+  #   restart: unless-stopped
+  #   ports:
+  #     - "27017:27017"
+  #   environment:
+  #     MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME}
+  #     MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+  #   volumes:
+  #     - mongo_data:/data/db
+  #   healthcheck:
+  #     test:
+  #       - CMD
+  #       - mongosh
+  #       - --quiet
+  #       - --username
+  #       - ${MONGO_ROOT_USERNAME}
+  #       - --password
+  #       - ${MONGO_ROOT_PASSWORD}
+  #       - --authenticationDatabase
+  #       - admin
+  #       - --eval
+  #       - "db.adminCommand('ping').ok"
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+  #     start_period: 10s
+  #   networks:
+  #     - shopify-network
+
+  # mongo-express:
+  #   image: mongo-express:1.0.2
+  #   container_name: shopify-mongo-express
+  #   restart: unless-stopped
+  #   ports:
+  #     - "8081:8081"
+  #   environment:
+  #     ME_CONFIG_MONGODB_URL: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongodb:27017/?authSource=admin
+  #     ME_CONFIG_BASICAUTH_ENABLED: "true"
+  #     ME_CONFIG_BASICAUTH_USERNAME: ${MONGO_EXPRESS_USERNAME}
+  #     ME_CONFIG_BASICAUTH_PASSWORD: ${MONGO_EXPRESS_PASSWORD}
+  #   depends_on:
+  #     mongodb:
+  #       condition: service_healthy
+  #   networks:
+  #     - shopify-network
