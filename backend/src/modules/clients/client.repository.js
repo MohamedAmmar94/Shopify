@@ -1,6 +1,5 @@
 import { Client } from "./client.model.js";
-// import { ClientRefreshToken } from "./client-refresh-token.model.js";
-import { RefreshToken } from "../auth/RefreshToken.model.js";
+
 export const findByUuid = (uuid) => Client.findOne({ where: { uuid } });
 export const findById = (id) => Client.findByPk(id);
 export const findByEmailWithPassword = (email) =>

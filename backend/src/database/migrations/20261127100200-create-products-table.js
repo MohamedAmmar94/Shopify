@@ -14,7 +14,7 @@ export async function up(queryInterface) {
       onDelete: "RESTRICT",
       onUpdate: "CASCADE",
     },
-    name: { type: DataTypes.STRING(200), allowNull: false },
+    // name: { type: DataTypes.STRING(200), allowNull: false },
     slug: { type: DataTypes.STRING(220), allowNull: false, unique: true },
     sku: { type: DataTypes.STRING(64), allowNull: true, unique: true },
     description: { type: DataTypes.TEXT, allowNull: true },
@@ -32,7 +32,7 @@ export async function up(queryInterface) {
     },
     seller_id: {
       type: DataTypes.INTEGER.UNSIGNED,
-      allowNull: false,
+      allowNull: true,
       references: { model: "sellers", key: "id" },
       onDelete: "RESTRICT",
       onUpdate: "CASCADE",

@@ -19,8 +19,12 @@ const fieldName = (path = "field") => camel(String(path).split(".").pop());
 function normalize(err) {
   if (err instanceof AppError) return err;
   if (err instanceof multer.MulterError) {
-    const message =
-      err.code === "LIMIT_FILE_SIZE" ? "File is too large" : err.message;
+    const messages = {
+      LIMIT_FILE_SIZE: "File is too large",
+      LIMIT_FILE_COUNT: "Too many files",
+      LIMIT_UNEXPECTED_FILE: "Too many files or unexpected field name",
+    };
+    const message = messages[err.code] ?? err.message;
     return new ValidationError([
       { field: err.field ?? "file", in: "file", message },
     ]);
@@ -82,7 +86,7 @@ function normalize(err) {
 }
 export const errorHandler = (err, req, res, _next) => {
   const appError = normalize(err);
-  console.log(appError, err);
+  // console.log(appError, err);
   if (!appError.isOperational) req.log.error({ err }, "Unhandled error");
 
   res.status(appError.statusCode).json({

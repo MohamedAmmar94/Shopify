@@ -1,43 +1,64 @@
 import { z } from "zod";
+import { msg, uuidParams } from "../../common/utils/zod.js";
+import { paginationQuery } from "../../common/utils/pagination.schema.js";
 
-const msg = (label) => ({
-  error: (issue) =>
-    issue.input === undefined
-      ? `${label} is required`
-      : `${label} must be a string`,
-});
-const name = (label) =>
-  z
-    .string(msg(label))
-    .trim()
-    .min(1, `${label} is required`)
-    .max(50, `${label} is too long`);
-const email = z
-  .string(msg("email"))
+const slug = z
+  .string()
   .trim()
   .toLowerCase()
-  .pipe(z.email("email must be a valid email"));
+  .max(100)
+  .regex(
+    /^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u,
+    "slug may contain letters, numbers and single dashes only",
+  );
 
-export const registerSchema = {
-  body: z.object({
-    firstName: name("firstName"),
-    lastName: name("lastName"),
-    email,
-    password: z
-      .string(msg("password"))
-      .min(8, "password must be at least 8 characters")
-      .refine((v) => Buffer.byteLength(v) <= 72, "password is too long"),
-    phone: z
-      .string()
-      .trim()
-      .regex(/^\+?[0-9]{8,15}$/, "phone is invalid")
-      .optional(),
-  }),
+const body = z.object({
+  name: z
+    .string(msg("name"))
+    .trim()
+    .min(1, "name is required")
+    .max(100, "name is too long"),
+  slug: slug.optional(),
+  description: z.string().trim().max(2000).nullable().optional(),
+  parentId: z.uuidv7().nullable().optional(),
+  isActive: z.boolean().optional(),
+});
+
+export const createCategorySchema = { body };
+
+export const updateCategorySchema = {
+  params: uuidParams,
+  body: body
+    .partial()
+    .refine(
+      (value) => Object.keys(value).length > 0,
+      "At least one field is required",
+    ),
 };
 
-export const loginSchema = {
-  body: z.object({
-    email,
-    password: z.string(msg("password")).min(1, "password is required"),
-  }),
+export const listCategoriesSchema = {
+  query: paginationQuery
+    .extend({
+      q: z.string().trim().max(100).optional(),
+      parentId: z.uuidv7().optional(),
+      root: z.stringbool().optional(),
+    })
+    .refine(
+      (query) => !(query.parentId && query.root),
+      "Use either parentId or root, not both",
+    ),
 };
+export const adminListCategoriesSchema = {
+  query: paginationQuery
+    .extend({
+      q: z.string().trim().max(100).optional(),
+      parentId: z.uuidv7().optional(),
+      root: z.stringbool().optional(),
+      isActive: z.stringbool().optional(),
+    })
+    .refine(
+      (query) => !(query.parentId && query.root),
+      "Use either parentId or root, not both",
+    ),
+};
+export const uuidParamsSchema = { params: uuidParams };

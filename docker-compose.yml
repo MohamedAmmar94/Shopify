@@ -48,8 +48,7 @@ services:
     ports:
       - "5173:5173"
 
-    environment:
-      VITE_API_URL: http://localhost:5000/api
+    
 
     volumes:
       - ./frontend:/app
@@ -125,7 +124,7 @@ services:
     command: ["redis-server", "--appendonly", "yes"]
 
     ports:
-      - "6379:6379"
+      - "6520:6379"
 
     volumes:
       - redis_data:/data

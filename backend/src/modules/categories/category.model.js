@@ -25,7 +25,7 @@ Category.init(
     slug: { type: DataTypes.STRING(100), allowNull: true, unique: true },
     name: { type: DataTypes.STRING(100), allowNull: false },
     description: { type: DataTypes.TEXT, allowNull: true },
-    avatar: { type: DataTypes.STRING(255), allowNull: true },
+    // avatar: { type: DataTypes.STRING(255), allowNull: true },
     isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
   },
   {

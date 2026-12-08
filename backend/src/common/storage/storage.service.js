@@ -20,7 +20,12 @@ export async function inspectImage(file) {
       },
     ]);
   }
-  return { buffer: file.buffer, ext: type.ext };
+  return {
+    buffer: file.buffer,
+    ext: type.ext,
+    mime: type.mime,
+    size: file.size,
+  };
 }
 
 // 2) الحفظ: بيتنادى بعد ما كل حاجة تعدّي. اسم الملف عشوائي (مش اسم العميل => مفيش path traversal).

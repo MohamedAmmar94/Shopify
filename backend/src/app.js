@@ -2,6 +2,8 @@ import express from "express";
 import { notFound } from "./common/middlewares/not-found.js";
 import { errorHandler } from "./common/middlewares/error-handler.js";
 import { sequelize } from "./config/database.js";
+import "./database/associations.js"; //import associations only, not used directly
+
 import routes from "./routes.js";
 import { logger } from "./config/logger.js";
 import { env } from "./config/env.js";
@@ -34,6 +36,13 @@ export function createApp() {
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: "cross-origin" }, //بيسمح لمواقع مختلفة بتحميل موارد تطبيقك، زي الصور
+      contentSecurityPolicy: {
+        directives: {
+          ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+
+          "script-src": ["'self'", "'unsafe-inline'"],
+        },
+      },
     }),
   );
   app.use(
@@ -42,6 +51,15 @@ export function createApp() {
       credentials: true, //بتسمح للـ Browser بإرسال Credentials مع الطلبات، زي Cookies
     }),
   );
+
+  // app.use(
+  //   cors({
+  //     origin: "http://localhost:5174",
+  //     credentials: true,
+  //     // methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  //     // allowedHeaders: ["Content-Type", "Authorization"],
+  //   }),
+  // );
   app.use(express.json({ limit: "10kb" })); //وظيفتها قراءة الـ Request Body لما يكون Content-Type: application/json
   app.use(cookieParser()); //دي Middleware بتقرأ Cookies الموجودة في Request وتحطها في req.cookie
   //Docker وأي load balancer بينادوا عليه عشان يعرفوا إن السيرفر عايش
@@ -58,6 +76,7 @@ export function createApp() {
   const __filename = fileURLToPath(import.meta.url);
   const __dirname = path.dirname(__filename);
   //express.static: Middleware مسؤول عن تقديم الملفات مباشرة.
+  // AdminJS
   app.use("/uploads", express.static(path.join(__dirname, "storage/uploads")));
   app.use("/api/v1", routes); // 6. الـ API
   app.use(notFound); // 7. أي حاجة تانية = 404

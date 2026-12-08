@@ -7,15 +7,13 @@ export async function up(queryInterface) {
       autoIncrement: true,
       primaryKey: true,
     },
-    authenticatable_type: {
-      type: DataTypes.STRING(20),
+    subject_type: {
+      type: DataTypes.ENUM("client", "seller", "admin"),
       allowNull: false,
     },
 
-    authenticatable_id: {
-      type: DataTypes.INTEGER.UNSIGNED,
-      allowNull: false,
-    },
+    subject_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+
     token_hash: { type: DataTypes.CHAR(64), allowNull: false, unique: true },
     family_id: { type: DataTypes.CHAR(36), allowNull: false },
     expires_at: { type: DataTypes.DATE, allowNull: false },
@@ -30,14 +28,14 @@ export async function up(queryInterface) {
   });
 
   await queryInterface.addIndex("refresh_tokens", ["family_id"], {
-    name: "client_refresh_tokens_family_idx",
+    name: "refresh_tokens_family_idx",
   });
   await queryInterface.addIndex("refresh_tokens", ["expires_at"], {
-    name: "client_refresh_tokens_expires_idx",
+    name: "refresh_tokens_expires_idx",
   });
   await queryInterface.addIndex(
     "refresh_tokens",
-    ["authenticatable_type", "authenticatable_id"],
+    ["subject_type", "subject_id"],
     { name: "refresh_tokens_owner_idx" },
   );
 }
