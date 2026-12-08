@@ -9,3 +9,6 @@ export const success = (
 
 export const created = (res, data, options = {}) =>
   success(res, data, { status: 201, message: "created", ...options });
+
+export const paginated = (res, { items, meta }, resource, options = {}) =>
+  success(res, resource.collection(items), { ...options, meta });

@@ -10,8 +10,11 @@ RefreshToken.init(
       autoIncrement: true,
       primaryKey: true,
     },
-    authenticatableId: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
-    authenticatableType: { type: DataTypes.CHAR(255), allowNull: false },
+    subjectType: {
+      type: DataTypes.ENUM("client", "seller", "admin"),
+      allowNull: false,
+    },
+    subjectId: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
     tokenHash: { type: DataTypes.CHAR(64), allowNull: false, unique: true },
     familyId: { type: DataTypes.CHAR(36), allowNull: false },
     expiresAt: { type: DataTypes.DATE, allowNull: false },

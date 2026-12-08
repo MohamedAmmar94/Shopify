@@ -17,7 +17,7 @@ export async function up(queryInterface) {
     name: { type: DataTypes.STRING(100), allowNull: false },
     slug: { type: DataTypes.STRING(120), allowNull: false, unique: true },
     description: { type: DataTypes.TEXT, allowNull: true },
-    image: { type: DataTypes.STRING(255), allowNull: true },
+    // image: { type: DataTypes.STRING(255), allowNull: true },
     uuid: { type: DataTypes.CHAR(36), allowNull: false, unique: true },
     is_active: {
       type: DataTypes.BOOLEAN,

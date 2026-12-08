@@ -31,6 +31,10 @@ const files = {
   [`${singularName}.resource.js`]: `// ${singularName} resource\n`,
 
   [`${singularName}.repository.js`]: `// ${singularName} repository\n`,
+
+  [`${singularName}.schemas.js`]: `// ${singularName} schemas\n`,
+  [`${singularName}.service.js`]: `// ${singularName} service\n`,
+  [`${singularName}.router.js`]: `// ${singularName} router\n`,
 };
 
 let moduleCreated = false;

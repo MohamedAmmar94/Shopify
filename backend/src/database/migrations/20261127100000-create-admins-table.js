@@ -28,6 +28,7 @@ export async function up(queryInterface) {
       allowNull: false,
       defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
     },
+    deleted_at: { type: DataTypes.DATE, allowNull: true },
   });
 }
 
