@@ -7,6 +7,7 @@ import {
 import { slugify } from "../../common/utils/slugify.js";
 import { buildMeta } from "../../common/utils/paginate.js";
 import * as mediaService from "../media/media.service.js";
+import * as mediaRepo from "../media/media.repository.js";
 import * as repo from "./category.repository.js";
 
 const notFound = () => new NotFoundError("Category not found");
@@ -48,19 +49,56 @@ async function explicitSlug(slug, excludeId) {
   return slug;
 }
 
-export async function create({ parentId, slug, ...data }) {
+export async function create({ parentId, slug, files = [], ...data }) {
   const parent = await resolveParent(parentId);
-  const category = await repo.create({
-    ...data,
-    slug: slug ? await explicitSlug(slug) : await uniqueSlug(data.name),
-    parentId: parent?.id ?? null,
-  });
+  const finalSlug = slug
+    ? await explicitSlug(slug)
+    : await uniqueSlug(data.name);
+
+  const savedMedia = await mediaService.saveImagesOnDisk("category", files);
+  let category;
+  try {
+    // افتح transaction: التصنيف + الصور
+    category = await sequelize.transaction(async (transaction) => {
+      const created = await repo.create(
+        { ...data, slug: finalSlug, parentId: parent?.id ?? null },
+        { transaction },
+      );
+
+      if (savedMedia.length) {
+        await mediaService.createRecords({
+          type: "category",
+          ownerId: created.id,
+          saved: savedMedia,
+          transaction,
+        });
+      }
+      return created;
+    });
+  } catch (error) {
+    await mediaService.removeFilesFromDisk(savedMedia.map(({ path }) => path)); // الـ rollback بيحصل لوحده، إحنا بنمسح الملفات بس
+    throw error;
+  }
+
   return repo.findByUuid(category.uuid);
 }
 
-export async function update(uuid, { parentId, slug, ...changes }) {
+export async function update(
+  uuid,
+  files = [],
+  { parentId, slug, keepImages, ...changes },
+) {
+  // console.log("keeeeep : ", keepImages, "Files : ", files, changes);
   const category = await repo.findPlainByUuid(uuid);
   if (!category) throw notFound();
+  const existing = await mediaService.findByOwner("category", category.id);
+  const removed = keepImages
+    ? existing.filter((m) => !keepImages.includes(m.uuid))
+    : [];
+  if (existing.length - removed.length + files.length > 8)
+    throw new ValidationError([
+      { field: "images", in: "body", message: "Maximum 8 images allowed" },
+    ]);
 
   if (parentId !== undefined) {
     const parent = await resolveParent(parentId);
@@ -68,8 +106,39 @@ export async function update(uuid, { parentId, slug, ...changes }) {
     changes.parentId = parent?.id ?? null;
   }
   if (slug !== undefined) changes.slug = await explicitSlug(slug, category.id);
+  // console.log("save media on disk ");
+  const savedMedia = await mediaService.saveImagesOnDisk("category", files);
 
-  await category.update(changes);
+  // console.log(removed);
+
+  try {
+    await sequelize.transaction(async (transaction) => {
+      await category.update(changes, { transaction });
+
+      if (removed.length) {
+        await mediaService.removeRecords(
+          removed.map((m) => m.id),
+          { transaction },
+        );
+        // console.log("remove media row success ");
+      }
+
+      if (savedMedia.length) {
+        await mediaService.createRecords({
+          type: "category",
+          ownerId: category.id,
+          saved: savedMedia,
+          transaction,
+        });
+      }
+    });
+  } catch (error) {
+    // console.log(error, savedMedia);
+    await mediaService.removeFilesFromDisk(savedMedia.map(({ path }) => path)); // امسح الجديد بس
+    throw error;
+  }
+  await mediaService.removeFilesFromDisk(removed.map((m) => m.path)); // امسح القديم
+  // await category.update(changes);
   return repo.findByUuid(uuid);
 }
 
@@ -84,7 +153,7 @@ export async function remove(uuid) {
     await category.destroy({ transaction });
     return paths;
   });
-  await mediaService.removeFiles(paths);
+  await mediaService.removeFilesFromDisk(paths);
 }
 
 export async function getPublic(uuid) {

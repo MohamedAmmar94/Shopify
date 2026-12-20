@@ -10,8 +10,8 @@ export const authProvider = {
   },
 
   async checkAuth() {
-    // if (http.hasToken()) return;
-    // if (!(await http.refresh())) throw new Error("Not authenticated");
+    if (http.hasToken()) return;
+    if (!(await http.refresh())) throw new Error("Not authenticated");
   },
 
   async checkError(error) {
@@ -19,8 +19,16 @@ export const authProvider = {
   },
 
   async getIdentity() {
-    if (!http.getAdmin()) await http.refresh();
+    if (!http.getAdmin()) {
+      const refreshed = await http.refresh();
+      if (!refreshed) {
+        throw new Error("Not authenticated");
+      }
+    }
     const admin = http.getAdmin();
+    if (!admin) {
+      throw new Error("Admin not found");
+    }
     return {
       id: admin.id,
       fullName: admin.fullName,

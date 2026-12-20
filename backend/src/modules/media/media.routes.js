@@ -12,15 +12,6 @@ import { ComponentLoader } from "adminjs";
 
 const componentLoader = new ComponentLoader();
 
-const admin = new AdminJS({
-  rootPath: "/admin",
-  resources: adminResources,
-  componentLoader,
-  branding: {
-    companyName: "Shopify Admin",
-    withMadeWithLove: false,
-  },
-});
 export function createMediaRouter({
   type,
   label,
@@ -35,8 +26,10 @@ export function createMediaRouter({
     maxImages,
   });
   const router = Router({ mergeParams: true });
-
-  router.use(...guards);
+  if (guards.length > 0) {
+    router.use(...guards);
+  }
+  // router.use(...guards);
 
   router.post(
     "/",

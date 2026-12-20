@@ -1,25 +1,50 @@
 export class ApiError extends Error {
-  constructor(message, { status, code } = {}) {
+  constructor(message, { status, code, body } = {}) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
+    this.body = body;
   }
 }
 
 const baseUrl = import.meta.env.VITE_API_URL;
-console.log("baseUrl", baseUrl, import.meta.env.VITE_API_URL);
+
 let accessToken = null;
 let admin = null;
 
-async function send(path, { method = "GET", body, auth = true } = {}) {
-  const headers = { "Content-Type": "application/json" };
+const toFormErrors = (json) => {
+  if (!Array.isArray(json?.errors) || json.errors.length === 0)
+    return undefined;
+  const errors = { root: { serverError: json.message ?? "Request failed" } };
+  for (const { field, message } of json.errors) errors[field] ??= message;
+  return errors;
+};
+
+const buildUrl = (path, query = {}) => {
+  const url = new URL(`${baseUrl}${path}`);
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== null && value !== "")
+      url.searchParams.set(key, String(value));
+  }
+  return url;
+};
+
+async function send(path, { method = "GET", query, body, auth = true } = {}) {
+  const headers = {};
+  let payload;
+  if (body instanceof FormData) {
+    payload = body;
+  } else if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+    payload = JSON.stringify(body);
+  }
   if (auth && accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
-  const response = await fetch(`${baseUrl}${path}`, {
+  const response = await fetch(buildUrl(path, query), {
     method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: payload,
     credentials: "include",
   });
 
@@ -28,6 +53,7 @@ async function send(path, { method = "GET", body, auth = true } = {}) {
     throw new ApiError(json?.message ?? `HTTP ${response.status}`, {
       status: response.status,
       code: json?.code,
+      body: { ...json, errors: toFormErrors(json) },
     });
   }
   return json;
@@ -62,8 +88,37 @@ const withLock = (fn) =>
     ? globalThis.navigator.locks.request("admin-refresh", fn)
     : fn();
 
+function refresh() {
+  refreshing ??= withLock(doRefresh).finally(() => {
+    refreshing = null;
+  });
+  return refreshing;
+}
+
+async function request(path, options = {}) {
+  try {
+    return await send(path, options);
+  } catch (error) {
+    const expired =
+      error instanceof ApiError &&
+      error.status === 401 &&
+      error.code === "TOKEN_EXPIRED";
+    if (!expired) throw error;
+    if (!(await refresh())) throw error;
+    return send(path, options);
+  }
+}
+console.log(accessToken);
 export const http = {
+  get: (path, query) => request(path, { query }),
+  post: (path, body) => request(path, { method: "POST", body }),
+  put: (path, body) => request(path, { method: "PUT", body }),
+  patch: (path, body) => request(path, { method: "PATCH", body }),
+  del: (path) => request(path, { method: "DELETE" }),
+
   hasToken: () => accessToken !== null,
+  getAdmin: () => admin,
+  refresh,
 
   async login(email, password) {
     saveSession(
@@ -82,13 +137,4 @@ export const http = {
       clearSession();
     }
   },
-
-  refresh() {
-    refreshing ??= withLock(doRefresh).finally(() => {
-      refreshing = null;
-    });
-    return refreshing;
-  },
-
-  getAdmin: () => admin,
 };

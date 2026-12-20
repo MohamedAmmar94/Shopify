@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { validate } from "../../../common/middlewares/validate.js";
 import { authLimiter } from "../../../common/middlewares/rate-limit.js";
-import { authenticateAdmin } from "../admin.guard.js";
+import { authenticateAdmin } from "../auth/admin.guard.js";
 import { adminLoginSchema } from "./admin-auth.schemas.js";
 import * as controller from "./admin-auth.controller.js";
 import { uploadImage } from "../../../common/middlewares/upload.js";

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { validate } from "../../common/middlewares/validate.js";
-import { authenticateAdmin } from "../admins/admin.guard.js";
+import { authenticateAdmin } from "../admins/auth/admin.guard.js";
 import { createMediaRouter } from "../media/media.routes.js";
 import {
   createCategorySchema,
@@ -9,15 +9,27 @@ import {
   uuidParamsSchema,
 } from "./category.schemas.js";
 import * as repo from "./category.repository.js";
-import * as controller from "./category.controller.js";
+import * as controller from "./category-admin.controller.js";
+import { uploadImages } from "../../common/middlewares/upload.js";
 
 const router = Router();
-router.use(authenticateAdmin);
 
-router.get("/", validate(adminListCategoriesSchema), controller.adminList);
-router.get("/:uuid", validate(uuidParamsSchema), controller.adminShow);
-router.post("/", validate(createCategorySchema), controller.create);
-router.patch("/:uuid", validate(updateCategorySchema), controller.update);
+router.use(authenticateAdmin);
+router.get("/", validate(adminListCategoriesSchema), controller.list);
+router.get("/:uuid", validate(uuidParamsSchema), controller.show);
+router.post(
+  "/",
+  uploadImages("images"),
+
+  validate(createCategorySchema),
+  controller.create,
+);
+router.patch(
+  "/:uuid",
+  uploadImages("images"),
+  validate(updateCategorySchema),
+  controller.update,
+);
 router.delete("/:uuid", validate(uuidParamsSchema), controller.remove);
 
 router.use(
