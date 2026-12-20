@@ -3,29 +3,12 @@ import { ValidationError } from "../errors/app-error.js";
 
 const ALLOWED = ["image/jpeg", "image/png"];
 
-// export const buildUpload = (field = "avatar", { maxSizeMB = 2 } = {}) =>
-//   multer({
-//     storage: multer.memoryStorage(),
-//     limits: { fileSize: maxSizeMB * 1024 * 1024, files: 1 },
-//     fileFilter: (_req, file, cb) =>
-//       ALLOWED.includes(file.mimetype)
-//         ? cb(null, true)
-//         : cb(
-//             new ValidationError([
-//               {
-//                 field,
-//                 in: "file",
-//                 message: "Only JPG, PNG and WEBP images are allowed",
-//               },
-//             ]),
-//           ),
-//   }).single(field);
 const buildUpload = (limits) =>
   multer({
     storage: multer.memoryStorage(),
     limits,
-    fileFilter: (_req, file, cb) =>
-      ALLOWED.includes(file.mimetype)
+    fileFilter: (_req, file, cb) => {
+      return ALLOWED.includes(file.mimetype)
         ? cb(null, true)
         : cb(
             new ValidationError([
@@ -35,7 +18,8 @@ const buildUpload = (limits) =>
                 message: "Only JPG, PNG and WEBP images are allowed",
               },
             ]),
-          ),
+          );
+    },
   });
 const megabytes = (n) => n * 1024 * 1024;
 export const uploadImage = (field = "avatar", { maxSizeMB = 2 } = {}) =>

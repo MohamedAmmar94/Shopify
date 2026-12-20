@@ -21,7 +21,17 @@ const body = z.object({
   slug: slug.optional(),
   description: z.string().trim().max(2000).nullable().optional(),
   parentId: z.uuidv7().nullable().optional(),
-  isActive: z.boolean().optional(),
+  // isActive: z.boolean().optional(),
+  keepImages: z
+    .string()
+    .transform((v) => JSON.parse(v))
+    .pipe(z.array(z.string()))
+    .optional(),
+  isActive: z.preprocess((value) => {
+    if (value === "true") return true;
+    if (value === "false") return false;
+    return value;
+  }, z.boolean().optional()),
 });
 
 export const createCategorySchema = { body };

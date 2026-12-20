@@ -1,4 +1,5 @@
 // الاستخدام: npm run admin:create -- admin@example.com 'كلمة-سر-قوية' "الاسم" "اللقب"
+//admin@admin.com 123123
 import { z } from "zod";
 import { sequelize } from "../config/database.js";
 import { hashPassword } from "../common/auth/password.js";

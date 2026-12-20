@@ -5,5 +5,13 @@ import { defineConfig } from "vite";
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
-  server: { port: 5173 },
+  server: {
+    port: 5173,
+    host: "0.0.0.0",
+
+    watch: {
+      usePolling: true,
+      interval: 1000,
+    },
+  },
 });

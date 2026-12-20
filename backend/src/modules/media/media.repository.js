@@ -35,3 +35,6 @@ export const updatePosition = (id, position, options) =>
   Media.update({ position }, { where: { id }, ...options });
 export const destroyAllByOwner = (type, ownerId, options) =>
   Media.destroy({ where: owner(type, ownerId), ...options });
+
+export const deleteMany = (ids, options) =>
+  Media.destroy({ where: { id: ids }, ...options });

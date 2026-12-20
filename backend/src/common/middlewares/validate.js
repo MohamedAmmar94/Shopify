@@ -3,7 +3,6 @@ import { ValidationError } from "../errors/app-error.js";
 export const validate = (schemas) => (req, _res, next) => {
   const errors = [];
   const validated = {};
-  // console.log(req);
   for (const part of ["params", "query", "body"]) {
     if (!schemas[part]) continue;
 
