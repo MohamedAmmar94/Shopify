@@ -1,16 +1,15 @@
 import { z } from "zod";
-import { msg, uuidParams } from "../../common/utils/zod.js";
+import { msg, uuidParams, slugSchema } from "../../common/utils/zod.js";
 import { paginationQuery } from "../../common/utils/pagination.schema.js";
-
-const slug = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .max(100)
-  .regex(
-    /^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u,
-    "slug may contain letters, numbers and single dashes only",
-  );
+// const slug = z
+//   .string()
+//   .trim()
+//   .toLowerCase()
+//   .max(100)
+//   .regex(
+//     /^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u,
+//     "slug may contain letters, numbers and single dashes only",
+//   );
 
 const body = z.object({
   name: z
@@ -18,7 +17,7 @@ const body = z.object({
     .trim()
     .min(1, "name is required")
     .max(100, "name is too long"),
-  slug: slug.optional(),
+  slug: slugSchema.optional(),
   description: z.string().trim().max(2000).nullable().optional(),
   parentId: z.uuidv7().nullable().optional(),
   // isActive: z.boolean().optional(),
@@ -72,3 +71,8 @@ export const adminListCategoriesSchema = {
     ),
 };
 export const uuidParamsSchema = { params: uuidParams };
+export const bulkDeleteCategoriesSchema = {
+  body: z.object({
+    uuids: z.array(z.uuidv7()).min(1),
+  }),
+};

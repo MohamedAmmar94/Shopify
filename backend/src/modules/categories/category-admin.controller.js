@@ -42,3 +42,9 @@ export const remove = async (req, res) => {
   await service.remove(req.validated.params.uuid);
   return success(res, null, { message: "deleted" });
 };
+export const removeMany = async (req, res) => {
+  // console.log(req.body.uuids);
+  // console.log(req.validated.params);
+  await service.removeMany(req.validated.body.uuids);
+  return success(res, null, { message: "deleted" });
+};

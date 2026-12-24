@@ -4,7 +4,11 @@ import {
   NotFoundError,
   ValidationError,
 } from "../../common/errors/app-error.js";
-import { slugify } from "../../common/utils/slugify.js";
+import {
+  slugify,
+  explicitSlug,
+  uniqueSlug,
+} from "../../common/utils/slugify.js";
 import { buildMeta } from "../../common/utils/paginate.js";
 import * as mediaService from "../media/media.service.js";
 import * as mediaRepo from "../media/media.repository.js";
@@ -32,28 +36,28 @@ async function assertNoCycle(category, newParent) {
   }
 }
 
-async function uniqueSlug(base) {
-  const root = slugify(base) || "category";
-  let slug = root;
-  for (let n = 2; await repo.slugExists(slug); n++) slug = `${root}-${n}`;
-  return slug;
-}
+// async function uniqueSlug(base) {
+//   const root = slugify(base) || "category";
+//   let slug = root;
+//   for (let n = 2; await repo.slugExists(slug); n++) slug = `${root}-${n}`;
+//   return slug;
+// }
 
-async function explicitSlug(slug, excludeId) {
-  if (await repo.slugExists(slug, excludeId)) {
-    throw new ConflictError("Slug already used", {
-      code: "SLUG_TAKEN",
-      errors: [{ field: "slug", in: "body", message: "slug already used" }],
-    });
-  }
-  return slug;
-}
-
+// async function explicitSlug(slug, excludeId) {
+//   if (await repo.slugExists(slug, excludeId)) {
+//     throw new ConflictError("Slug already used", {
+//       code: "SLUG_TAKEN",
+//       errors: [{ field: "slug", in: "body", message: "slug already used" }],
+//     });
+//   }
+//   return slug;
+// }
+const slugExists = (slug, excludeId) => repo.slugExists(slug, excludeId);
 export async function create({ parentId, slug, files = [], ...data }) {
   const parent = await resolveParent(parentId);
   const finalSlug = slug
-    ? await explicitSlug(slug)
-    : await uniqueSlug(data.name);
+    ? await explicitSlug(slug, slugExists)
+    : await uniqueSlug(data.name, slugExists);
 
   const savedMedia = await mediaService.saveImagesOnDisk("category", files);
   let category;
@@ -105,7 +109,8 @@ export async function update(
     if (parent) await assertNoCycle(category, parent);
     changes.parentId = parent?.id ?? null;
   }
-  if (slug !== undefined) changes.slug = await explicitSlug(slug, category.id);
+  if (slug !== undefined)
+    changes.slug = await explicitSlug(slug, slugExists, category.id);
   // console.log("save media on disk ");
   const savedMedia = await mediaService.saveImagesOnDisk("category", files);
 
@@ -113,7 +118,7 @@ export async function update(
 
   try {
     await sequelize.transaction(async (transaction) => {
-      await category.update(changes, { transaction });
+      await repo.updateUsingUuid(uuid, changes, transaction);
 
       if (removed.length) {
         await mediaService.removeRecords(
@@ -202,4 +207,33 @@ export async function tree() {
     else nodes.get(category.parentId)?.children.push(node);
   }
   return roots;
+}
+export async function removeMany(ids) {
+  try {
+    await sequelize.transaction(async (transaction) => {
+      const categories = await repo.FindManyByUuids(ids);
+      // console.log(categories);
+      const categoriesIds = categories.map((category) => category.id);
+      let categoryMediapaths = (
+        await Promise.all(
+          categories.map(async (category) => {
+            return await mediaService.removeAllFor("category", category.id, {
+              transaction,
+            });
+          }),
+        )
+      ).flat();
+
+      await repo.deleteManyByUidd(ids, transaction);
+      await mediaService.removeFilesFromDisk(categoryMediapaths);
+      return categoriesIds;
+    });
+  } catch (error) {
+    console.error("Error name:", error.name);
+    console.error("Error message:", error.message);
+    console.error("SQL:", error.sql);
+    console.error("Original error:", error.original);
+    throw error;
+  }
+  // await mediaService.removeFilesFromDisk(paths);
 }

@@ -23,6 +23,7 @@ router.post(
 );
 router.patch("/:uuid", validate(updateCategorySchema), controller.update);
 router.delete("/:uuid", validate(uuidParamsSchema), controller.remove);
+router.delete("/bulk", validate(uuidParamsSchema), controller.remove);
 
 // router.use(
 //   "/:uuid/images",

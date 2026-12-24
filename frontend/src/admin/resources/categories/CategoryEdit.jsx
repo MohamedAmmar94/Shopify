@@ -50,14 +50,14 @@ const CategoryForm = ({ canDelete = false }) => (
 export const CategoryCreate = () => {
   // console.log("ssss");
   return (
-    <Create redirect="edit">
+    <Create redirect="list">
       <CategoryForm />
     </Create>
   );
 };
 
 export const CategoryEdit = () => (
-  <Edit mutationMode="pessimistic" redirect="edit">
+  <Edit mutationMode="pessimistic" redirect="list">
     <CategoryForm canDelete />
 
     {/* <ImageManager resource="categories" max={5} /> */}

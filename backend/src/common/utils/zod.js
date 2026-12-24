@@ -25,3 +25,12 @@ export const paginationQuery = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   sort: z.string().optional(),
 });
+// export const slug = z
+//   .string()
+//   .trim()
+//   .toLowerCase()
+//   .max(100)
+//   .regex(
+//     /^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u,
+//     "slug may contain letters, numbers and single dashes only",
+//   );

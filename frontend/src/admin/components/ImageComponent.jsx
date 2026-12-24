@@ -31,7 +31,12 @@ export function ImageComponent() {
       source="images"
       label="Category images"
       multiple
-      accept="image/*"
+      // accept="image/*"
+      accept={{
+        "image/jpeg": [".jpg", ".jpeg"],
+        "image/png": [".png"],
+        "image/webp": [".webp"],
+      }}
       validate={validateImages}
       options={{
         onDropRejected: (rejected) =>

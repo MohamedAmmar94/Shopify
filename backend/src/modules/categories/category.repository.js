@@ -25,13 +25,18 @@ export const findPlainByUuid = (uuid) => Category.findOne({ where: { uuid } });
 export const findById = (id) => Category.findByPk(id);
 export const findIdByUuid = async (uuid) =>
   (await Category.findOne({ where: { uuid }, attributes: ["id"] }))?.id ?? null;
-
+export const FindManyByIds = (ids, options = {}) =>
+  Category.findAll({ ...options, where: { id: ids } });
+export const FindManyByUuids = (ids, options = {}) =>
+  Category.findAll({ ...options, where: { uuid: ids } });
 export const slugExists = async (slug, excludeId) =>
   (await Category.count({
     where: { slug, ...(excludeId && { id: { [Op.ne]: excludeId } }) },
   })) > 0;
 
 export const create = (data) => Category.create(data);
+export const updateUsingUuid = (uuid, data, options = {}) =>
+  Category.update(data, { where: { uuid } }, { ...options });
 
 export function list({
   q,
@@ -65,4 +70,19 @@ export const listActive = () =>
       ["name", "ASC"],
       ["id", "ASC"],
     ],
+  });
+export const DeleteMany = (ids) =>
+  Category.destroy({
+    where: {
+      id: ids,
+    },
+  });
+//=============================
+
+export const deleteManyByUidd = (uuids, options = {}) =>
+  Category.destroy({
+    ...options,
+    where: {
+      uuid: uuids,
+    },
   });

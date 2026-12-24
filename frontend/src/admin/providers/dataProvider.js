@@ -2,7 +2,7 @@ import { http } from "../api/http.js";
 
 const PATHS = {
   categories: "/admin/categories",
-  // products: "/admin/products",
+  products: "/admin/products",
 };
 
 const pathOf = (resource) => {
@@ -119,5 +119,9 @@ export const dataProvider = {
   async delete(resource, { id, previousData }) {
     await http.del(`${pathOf(resource)}/${id}`);
     return { data: previousData ?? { id } };
+  },
+  async deleteMany(resource, { ids }) {
+    await http.del(`${pathOf(resource)}/delete/bulk`, { uuids: ids });
+    return { data: [] };
   },
 };

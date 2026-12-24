@@ -27,6 +27,7 @@ Category.init(
     description: { type: DataTypes.TEXT, allowNull: true },
     // avatar: { type: DataTypes.STRING(255), allowNull: true },
     isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
+    deletedAt: "destroyTime",
   },
   {
     sequelize,

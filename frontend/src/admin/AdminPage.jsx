@@ -6,6 +6,11 @@ import { useEffect } from "react";
 import CategoryIcon from "@mui/icons-material/Category";
 import { dataProvider } from "./providers/dataProvider.js";
 import { CategoryList } from "./resources/categories/CategoryList.jsx";
+import { ProductList } from "./resources/products/ProductList.jsx";
+import {
+  ProductEdit,
+  ProductCreate,
+} from "./resources/products/ProductEdit.jsx";
 import {
   CategoryCreate,
   CategoryEdit,
@@ -47,14 +52,14 @@ export default function AdminPage() {
         icon={CategoryIcon}
         recordRepresentation="name"
       />
-      {/* <Resource
+      <Resource
         name="products"
-        list={CategoryList}
-        create={CategoryCreate}
-        edit={CategoryEdit}
-        icon={CategoryIcon}
+        list={ProductList}
+        create={ProductCreate}
+        edit={ProductEdit}
+        // icon={ProductIcon}
         recordRepresentation="name"
-      /> */}
+      />
     </Admin>
   );
   // return <h1>Admin Page Works!</h1>;

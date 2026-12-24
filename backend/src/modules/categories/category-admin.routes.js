@@ -7,6 +7,7 @@ import {
   updateCategorySchema,
   adminListCategoriesSchema,
   uuidParamsSchema,
+  bulkDeleteCategoriesSchema,
 } from "./category.schemas.js";
 import * as repo from "./category.repository.js";
 import * as controller from "./category-admin.controller.js";
@@ -20,7 +21,6 @@ router.get("/:uuid", validate(uuidParamsSchema), controller.show);
 router.post(
   "/",
   uploadImages("images"),
-
   validate(createCategorySchema),
   controller.create,
 );
@@ -30,16 +30,22 @@ router.patch(
   validate(updateCategorySchema),
   controller.update,
 );
+router.delete(
+  "/delete/bulk",
+  uploadImages("images"),
+  validate(bulkDeleteCategoriesSchema),
+  controller.removeMany,
+);
 router.delete("/:uuid", validate(uuidParamsSchema), controller.remove);
 
-router.use(
-  "/:uuid/images",
-  createMediaRouter({
-    type: "category",
-    label: "Category",
-    findOwnerId: repo.findIdByUuid,
-    maxImages: 5,
-  }),
-);
+// router.use(
+//   "/:uuid/images",
+//   createMediaRouter({
+//     type: "category",
+//     label: "Category",
+//     findOwnerId: repo.findIdByUuid,
+//     maxImages: 5,
+//   }),
+// );
 
 export default router;
